@@ -1,3 +1,5 @@
+export const dynamic = "force-static";
+
 import { MetadataRoute } from 'next';
 import { generateSitemapEntries } from '@/lib/sitemap';
 import legacy from '@/public/generated/legacy/manifest.json';
