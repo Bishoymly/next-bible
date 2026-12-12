@@ -1,0 +1,130 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "destination": "https://bible.bishoy.io/:path*",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "ask.holybiblereader.com"
+        }
+      ]
+    },
+    {
+      "source": "/:path*",
+      "destination": "https://bible.bishoy.io/:path*",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "www.ask.holybiblereader.com"
+        }
+      ]
+    },
+    {
+      "source": "/:path*",
+      "destination": "https://bible.bishoy.io/:path*",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "holybiblereader.com"
+        }
+      ]
+    },
+    {
+      "source": "/:path*",
+      "destination": "https://bible.bishoy.io/:path*",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "www.holybiblereader.com"
+        }
+      ]
+    },
+    {
+      "source": "/:path*",
+      "destination": "https://bible.bishoy.io/:path*",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "new.holybiblereader.com"
+        }
+      ]
+    },
+    {
+      "source": "/arabic/:path*",
+      "destination": "/avd/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/kjames/:path*",
+      "destination": "/kjv/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/avd/new/:path*",
+      "destination": "/avd/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/avd/old/:path*",
+      "destination": "/avd/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/avd/second/:path*",
+      "destination": "/avd/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/kjv/new/:path*",
+      "destination": "/kjv/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/kjv/old/:path*",
+      "destination": "/kjv/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/kjv/second/:path*",
+      "destination": "/kjv/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/arabic/new/:path*",
+      "destination": "/avd/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/arabic/old/:path*",
+      "destination": "/avd/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/arabic/second/:path*",
+      "destination": "/avd/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/kjames/new/:path*",
+      "destination": "/kjv/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/kjames/old/:path*",
+      "destination": "/kjv/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/kjames/second/:path*",
+      "destination": "/kjv/:path*",
+      "permanent": true
+    }
+  ]
+}
