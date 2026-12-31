@@ -10,7 +10,7 @@ export async function generateSitemapEntries() {
 
   console.log(`Processing ${versions.length} versions:`, versions.map(v => v.id).join(', '));
 
-  for (const url of ['/', '/translations', '/search', '/start', '/gospel', '/study', '/topics']) {
+  for (const url of ['/', '/ar', '/translations', '/search', '/start', '/gospel', '/study', '/topics']) {
     entries.push({ url });
   }
 

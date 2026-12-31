@@ -10,6 +10,9 @@ const sans = Inter({
   variable: "--font-sans",
 });
 
+// Runs before the first paint, so a returning reader's homepage does not shift when their history loads.
+const readerStateScript = `try{if(JSON.parse(localStorage.getItem("bible-reader.recent-locations.v1")||"[]").length)document.documentElement.setAttribute("data-returning","")}catch(e){}`;
+
 export const metadata: Metadata = {
   title: {
     default: "Bible",
@@ -60,6 +63,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <body className={sans.variable} suppressHydrationWarning>
+        <script dangerouslySetInnerHTML={{ __html: readerStateScript }} />
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

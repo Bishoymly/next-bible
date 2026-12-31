@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { direction, readerText } from "@/lib/readerText";
-import { ArrowRight, Clock3, History } from "lucide-react";
+import { ArrowRight, History } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const RECENT_READING_KEY = "bible-reader.recent-locations.v1";
+export const RECENT_READING_KEY = "bible-reader.recent-locations.v1";
 const RECENT_READING_EVENT = "bible-reader:recent-reading-updated";
 const MAX_RECENT_BOOKS = 5;
 
@@ -182,56 +182,67 @@ export function RecentReadingMenu({ language }: { language?: string }) {
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className="reader-recent-menu-item">
-          <Link href={language === "Arabic" ? "/avd" : "/bsb"}>
+          <LastVersionLink language={language} path="">
             <span>
               <strong>{t.browseBooks}</strong>
-              <small>{language === "Arabic" ? "ترجمة فاندايك" : "Berean Standard Bible"}</small>
             </span>
             <ArrowRight aria-hidden="true" />
-          </Link>
+          </LastVersionLink>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
-export function RecentReadingList() {
-  const locations = useRecentLocations();
+/** The translation this reader last used in the page's language. */
+function useLastVersion(language?: string) {
+  const arabic = language === "Arabic";
+  const last = useRecentLocations().find((item) => (item.version === "avd") === arabic);
+  return last?.version ?? (arabic ? "avd" : "bsb");
+}
+
+export function LastVersionLink({
+  language,
+  path,
+  ...props
+}: { language?: string; path: string } & Omit<React.ComponentProps<typeof Link>, "href">) {
+  return <Link href={`/${useLastVersion(language)}${path}`} {...props} />;
+}
+
+export function LastVersionInput({ language }: { language?: string }) {
+  return <input type="hidden" name="v" value={useLastVersion(language)} />;
+}
+
+/** Hidden by CSS until the script in the root layout finds reading history, so nothing jumps while the page loads. */
+export function ContinueReading({ language }: { language?: string }) {
+  const t = readerText(language);
+  const [latest, ...others] = useRecentLocations();
+
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-returning", readRecentLocations().length > 0);
+  }, [latest]);
 
   return (
-    <section
-      className="home-reader-recents"
-      aria-labelledby="recent-reading-title"
-    >
-      <div className="home-reader-section-heading">
-        <p>Continue reading</p>
-        <h2 id="recent-reading-title">Your recent chapters</h2>
-      </div>
-      {locations.length ? (
-        <div className="home-reader-recent-list">
-          {locations.slice(0, 4).map((location) => (
-            <Link key={location.href} href={location.href}>
-              <Clock3 aria-hidden="true" />
-              <span>
-                <strong>{location.label}</strong>
-                <small>{location.version.toUpperCase()}</small>
-              </span>
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <div className="home-reader-recent-empty">
-          <p>
-            Chapters you open will be kept here on this device. Nothing is
-            sent to an account or server.
-          </p>
-          <Link href="/bsb/john/1">
-            Begin with John
+    <section className="home-reader-continue" aria-label={t.continueReading}>
+      {latest ? (
+        <>
+          <Link className="home-reader-continue-latest" href={latest.href}>
+            <span>
+              <small>{t.continueReading}</small>
+              <strong dir="auto">{latest.label}</strong>
+              <small>{latest.version.toUpperCase()}</small>
+            </span>
             <ArrowRight aria-hidden="true" />
           </Link>
-        </div>
-      )}
+          {others.length ? (
+            <div className="home-reader-continue-others">
+              {others.slice(0, 3).map((location) => (
+                <Link key={location.href} href={location.href} dir="auto">{location.label}</Link>
+              ))}
+            </div>
+          ) : null}
+        </>
+      ) : null}
     </section>
   );
 }
