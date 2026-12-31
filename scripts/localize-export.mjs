@@ -1,4 +1,5 @@
 // The static export has one root layout, so every page is written with <html lang="en">.
+// Hosts can add attributes of their own to <html>, so lang may not come first.
 // Arabic pages need the right language in the HTML that browsers and search engines receive.
 import fs from "node:fs";
 import path from "node:path";
@@ -13,7 +14,7 @@ for (const name of fs.readdirSync(studies)) {
 }
 for (const file of files) {
   const html = fs.readFileSync(file, "utf8");
-  const next = html.replace('<html lang="en"', '<html lang="ar"');
+  const next = html.replace(/(<html\b[^>]*?\slang=")en"/, '$1ar"');
   if (next === html) throw new Error(`No <html lang="en"> found in ${path.relative(out, file)}`);
   fs.writeFileSync(file, next);
 }
