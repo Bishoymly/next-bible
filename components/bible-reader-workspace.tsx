@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Columns2,
   LibraryBig,
-  ListOrdered,
   Search,
   Settings2,
   Sparkles,
@@ -28,7 +27,9 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { RecentReadingMenu, RecentReadingTracker } from "@/components/recent-reading";
 import versionsDropDown from "@/components/versions-drop-down";
 import { getBookSlug } from "@/lib/getBookSlug";
+import { ReadingSettings } from "@/components/reading-settings";
 import { direction, languageCode, readerText } from "@/lib/readerText";
+import { useReadingPosition } from "@/lib/useReadingPosition";
 
 type ReaderMode = "read" | "compare" | "study";
 type SelectedVerse = { key: string; version: string; text: string };
@@ -148,7 +149,6 @@ function ScriptureColumn({
   onSelectVerse,
   version,
   versions,
-  verseByVerse,
   commentary,
 }: any) {
   const verses = useMemo(() => Object.entries(json).filter(([key]) => /^\d+$/.test(key)), [json]);
@@ -187,7 +187,7 @@ function ScriptureColumn({
               role="button"
               tabIndex={0}
               id={key}
-              className={`reader-verse ${verseByVerse ? "reader-verse-block" : ""}`}
+              className="reader-verse"
               data-selected={open}
               aria-pressed={open}
               onClick={() => onSelectVerse({ key, version, text })}
@@ -287,7 +287,7 @@ function StudyPanel({ mode, language, version, bookInfo, chapter, commentary, js
         <p className="reader-panel-muted">{comparisonInfo?.name ?? comparisonVersion?.toUpperCase()}</p>
         {comparisonState === "same" ? <p>{t.chooseDifferent}</p> : comparisonState === "error" ? <p>{t.compareError}</p> : !comparisonJson ? <p>{t.compareLoading}</p> : (
           <div className="reader-comparison-verses" dir={direction(comparisonInfo?.lang)} lang={languageCode(comparisonInfo?.lang)}>
-            {Object.entries(comparisonJson).filter(([key]) => /^\d+$/.test(key)).map(([key, verse]: [string, any]) => <p key={key}><sup>{key}</sup>{verse.text}</p>)}
+            {Object.entries(comparisonJson).filter(([key]) => /^\d+$/.test(key)).map(([key, verse]: [string, any]) => <p key={key} data-verse={key}><sup>{key}</sup>{verse.text}</p>)}
           </div>
         )}
       </aside>
@@ -301,7 +301,7 @@ function StudyPanel({ mode, language, version, bookInfo, chapter, commentary, js
       {mode === "study" ? commentary?.sections?.map((studySection: any) => {
         const importantVerses = commentary?.importantVerses?.filter((verse: any) => verse.verse >= studySection.fromVerse && verse.verse <= studySection.toVerse) ?? [];
         return (
-          <section className="reader-study-section" key={`${studySection.fromVerse}-${studySection.title}`}>
+          <section className="reader-study-section" data-verse={studySection.fromVerse} key={`${studySection.fromVerse}-${studySection.title}`}>
             <h3><BookOpen aria-hidden="true" /> {studySection.title}</h3>
             <p className="reader-study-range">{bookInfo.n} {chapter}:{studySection.fromVerse}{studySection.toVerse ? `-${studySection.toVerse}` : ""}</p>
             {(studySection.commentary ?? studySection.observations ?? []).map((observation: string, index: number) => <p key={index}>{observation}</p>)}
@@ -385,10 +385,24 @@ export function BibleReaderWorkspace({
   const [comparisonState, setComparisonState] = useState<"idle" | "loading" | "ready" | "error" | "same">("idle");
   const [selectedVerse, setSelectedVerse] = useState<SelectedVerse | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [verseByVerse, setVerseByVerse] = useState(false);
   const [isReading, setIsReading] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const appRef = useRef<HTMLDivElement>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+
+  const keepPlace = useReadingPosition({
+    app: appRef,
+    href: `/${version}/${book}/${currentChapter}`,
+    mode,
+    comparisonReady: comparisonState === "ready",
+    selectedVerse: selectedVerse ? Number(selectedVerse.key) : null,
+  });
+
+  function changeMode(next: ReaderMode) {
+    if (next === mode) return;
+    if (mode === "read") keepPlace();
+    setMode(next);
+  }
 
   const comparisonVersion = versions.some((item: any) => item.id === requestedComparison) ? requestedComparison! : version2;
   const comparisonLanguage = versions.find((item: any) => item.id === comparisonVersion)?.lang ?? language2;
@@ -538,7 +552,7 @@ export function BibleReaderWorkspace({
       : null;
 
   return (
-    <div className="bible-reader-app" dir={direction(language)} lang={languageCode(language)}>
+    <div ref={appRef} className="bible-reader-app" dir={direction(language)} lang={languageCode(language)}>
       <RecentReadingTracker
         version={version}
         book={book}
@@ -562,23 +576,23 @@ export function BibleReaderWorkspace({
         </form>
         <div className="reader-topbar-actions">
           {versionsDropDown(versions, version, book, chapter, comparisonVersion, false, comparisonBookSlugs)}
+          <ReadingSettings language={language} />
           <RecentReadingMenu language={language} />
           <ThemeToggle language={language} />
         </div>
       </header>
 
       <div className="reader-workspace" data-mode={mode}>
-        <ReaderNav language={language} mode={mode} setMode={setMode} />
+        <ReaderNav language={language} mode={mode} setMode={changeMode} />
         <ChapterRail language={language} version={version} bookInfo={bookInfo} chapter={chapter} chapterTitles={chapterTitles} />
         <main className="reader-main" id="chapter-text">
           <div className="reader-main-heading">
             <div><h1>{bookInfo.n} {chapter}</h1>{subtitle && subtitle !== "Study this chapter" && subtitle !== "دراسة هذا الفصل" ? <p>{subtitle}</p> : null}</div>
             <div className="reader-main-tools">
               <button type="button" aria-label={isReading ? t.stopListening : t.listen} title={isReading ? t.stopListening : t.listen} aria-pressed={isReading} onClick={toggleChapterAudio}>{isReading ? <Square aria-hidden="true" /> : <Volume2 aria-hidden="true" />}</button>
-              <button type="button" aria-label={t.verseByVerse} aria-pressed={verseByVerse} onClick={() => setVerseByVerse((value) => !value)}><ListOrdered aria-hidden="true" /></button>
             </div>
           </div>
-          <ScriptureColumn language={language} json={json} selectedVerse={selectedVerse} onSelectVerse={handleSelectVerse} version={version} versions={versions} verseByVerse={verseByVerse} commentary={initialCommentary} />
+          <ScriptureColumn language={language} json={json} selectedVerse={selectedVerse} onSelectVerse={handleSelectVerse} version={version} versions={versions} commentary={initialCommentary} />
           {selectedVerse ? (
             <VerseSelectionBar
               language={language}

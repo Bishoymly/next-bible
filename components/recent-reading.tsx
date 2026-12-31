@@ -26,6 +26,8 @@ type RecentLocation = {
   label: string;
   href: string;
   visitedAt: number;
+  /** Where the reader stopped. Missing at the start, or once the chapter is finished. */
+  verse?: number;
 };
 
 function isRecentLocation(value: unknown): value is RecentLocation {
@@ -40,7 +42,8 @@ function isRecentLocation(value: unknown): value is RecentLocation {
     typeof item.label === "string" &&
     typeof item.href === "string" &&
     item.href.startsWith("/") &&
-    typeof item.visitedAt === "number"
+    typeof item.visitedAt === "number" &&
+    (item.verse === undefined || typeof item.verse === "number")
   );
 }
 
@@ -116,9 +119,11 @@ export function RecentReadingTracker({
       href: `/${version}/${book}/${chapter}`,
       visitedAt: Date.now(),
     };
+    const stored = readRecentLocations();
+    const verse = stored.find((item) => item.href === location.href)?.verse;
     const next = [
-      location,
-      ...readRecentLocations().filter((item) => !sameBook(item, location)),
+      verse ? { ...location, verse } : location,
+      ...stored.filter((item) => !sameBook(item, location)),
     ].slice(0, MAX_RECENT_BOOKS);
 
     try {
@@ -132,6 +137,16 @@ export function RecentReadingTracker({
   }, [book, bookId, bookName, chapter, version]);
 
   return null;
+}
+
+/** Skips the update event: only a page opened later needs the verse. */
+export function saveReadingVerse(href: string, verse: number | null) {
+  const next = readRecentLocations().map((item) => item.href === href ? { ...item, verse: verse ?? undefined } : item);
+  try {
+    window.localStorage.setItem(RECENT_READING_KEY, JSON.stringify(next));
+  } catch {
+    // Reading still works when storage is unavailable.
+  }
 }
 
 export function RecentReadingMenu({ language }: { language?: string }) {
@@ -230,7 +245,7 @@ export function ContinueReading({ language }: { language?: string }) {
             <span>
               <small>{t.continueReading}</small>
               <strong dir="auto">{latest.label}</strong>
-              <small>{latest.version.toUpperCase()}</small>
+              <small>{latest.version.toUpperCase()}{latest.verse ? ` · ${t.verseN(latest.verse)}` : ""}</small>
             </span>
             <ArrowRight aria-hidden="true" />
           </Link>
