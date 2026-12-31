@@ -551,7 +551,7 @@ export function BibleReaderWorkspace({
       </Suspense>
       <header className="reader-topbar">
         <div className="reader-topbar-brand">
-          <Link className="reader-wordmark" href="/" aria-label={t.bibleHome}>Bible</Link>
+          <Link className="reader-wordmark" href={language === "Arabic" ? "/ar" : "/"} aria-label={t.bibleHome}>Bible</Link>
           <Link className="reader-topbar-books" href={`/${version}`}>{t.books}</Link>
         </div>
         <form className="reader-global-search" action="/search" method="get">
