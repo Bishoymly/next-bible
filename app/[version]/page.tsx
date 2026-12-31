@@ -1,13 +1,14 @@
 import { BibleBooksList } from "@/components/bible-books-list";
 import getBooksCategorized from "@/lib/getBooksCategorized";
 import getVersions from "@/lib/getVersions";
+import { versionName } from "@/lib/readerText";
 import type { Metadata } from "next";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
   return getVersions().map((version) => ({ version: version.id }));
 }
-export async function generateMetadata({ params }: { params: Promise<{ version: string }> }): Promise<Metadata> { const { version } = await params; const info = getVersions().find((item) => item.id === version); if (!info) return {}; const title = info.name; const description = `Browse every book in the ${info.name}.`; return { title, description, alternates: { canonical: `/${version}` }, openGraph: { title, description, url: `/${version}` } }; }
+export async function generateMetadata({ params }: { params: Promise<{ version: string }> }): Promise<Metadata> { const { version } = await params; const info = getVersions().find((item) => item.id === version); if (!info) return {}; const title = versionName(info, info.lang); const description = info.lang === "Arabic" ? `اقرأ الكتاب المقدس كاملاً بالعربية، ${title}، مع التشكيل والبحث ومقدمة لكل سفر.` : `Browse every book in the ${title}.`; return { title, description, alternates: { canonical: `/${version}` }, openGraph: { title, description, url: `/${version}` } }; }
 
 export default async function VersionPage({ params }: { params: Promise<{ version: string }> }) {
   const { version } = await params;

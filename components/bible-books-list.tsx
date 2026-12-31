@@ -7,6 +7,7 @@ import ChaptersList from "@/components/chapters-list";
 import { ReaderPageFooter } from "@/components/reader-page";
 import { UtilityHeader } from "@/components/utility-header";
 import versionsDropDown from "@/components/versions-drop-down";
+import { direction, languageCode, readerText, versionDescription, versionName } from "@/lib/readerText";
 import { uiText } from "@/lib/uiText";
 
 type BookInfo = { slug: string; n: string; c: number };
@@ -23,8 +24,8 @@ type VersionInfo = {
   year?: string | number;
 };
 
-function summarizeDescription(description?: string) {
-  if (!description) return "Choose a book, then open its introduction or a chapter.";
+function summarizeDescription(description: string | undefined, fallback: string) {
+  if (!description) return fallback;
   const sentences = description.match(/[^.!?]+[.!?]+/g);
   if (!sentences) return description;
   return sentences.slice(0, 2).join(" ").trim();
@@ -120,10 +121,11 @@ export function BibleBooksList({
   const [openBook, setOpenBook] = useState<string | null>(book);
   const versionInfo = versions.find((entry) => entry.id === version);
   const text = uiText[language];
+  const t = readerText(language);
 
   if (aside) {
     return (
-      <nav className="reader-book-nav" aria-label="Books and chapters">
+      <nav className="reader-book-nav" aria-label={t.booksAndChapters}>
         <TestamentColumn
           title={text.oldTestament}
           groups={booksCategorized.oldTestament}
@@ -153,21 +155,22 @@ export function BibleBooksList({
   return (
     <div
       className="bible-reader-app reader-site-page reader-library-page"
-      dir={language === "Arabic" ? "rtl" : "ltr"}
+      dir={direction(language)}
+      lang={languageCode(language)}
     >
-      <UtilityHeader />
+      <UtilityHeader language={language} />
       <main className="reader-library-main">
         <header className="reader-library-intro">
           <div>
-            <p>{versionInfo?.name}</p>
-            <h1>Choose a book.</h1>
-            <span>{summarizeDescription(versionInfo?.desc)}</span>
+            <p>{versionName(versionInfo, language)}</p>
+            <h1>{t.chooseBook}</h1>
+            <span>{summarizeDescription(versionDescription(versionInfo, language), t.chooseBookHint)}</span>
           </div>
           <div className="reader-library-edition">
-            <span>Current translation</span>
+            <span>{t.currentTranslation}</span>
             {versionsDropDown(versions, version, null, null, null, false)}
-            <strong>{versionInfo?.name}</strong>
-            {versionInfo?.year ? <small>Published {versionInfo.year}</small> : null}
+            <strong>{versionName(versionInfo, language)}</strong>
+            {versionInfo?.year ? <small>{t.published(versionInfo.year)}</small> : null}
           </div>
         </header>
 
@@ -196,7 +199,7 @@ export function BibleBooksList({
           />
         </div>
       </main>
-      <ReaderPageFooter />
+      <ReaderPageFooter language={language} />
     </div>
   );
 }

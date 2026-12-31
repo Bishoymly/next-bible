@@ -28,7 +28,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { RecentReadingMenu, RecentReadingTracker } from "@/components/recent-reading";
 import versionsDropDown from "@/components/versions-drop-down";
 import { getBookSlug } from "@/lib/getBookSlug";
-import parseWord from "@/lib/parseWord";
+import { direction, languageCode, readerText } from "@/lib/readerText";
 
 type ReaderMode = "read" | "compare" | "study";
 type SelectedVerse = { key: string; version: string; text: string };
@@ -44,39 +44,6 @@ function ComparisonParamSync({ onChange }: { onChange: (value: string | null) =>
   return null;
 }
 
-const hiddenTags = new Set(["f", "f*", "fr", "ft", "fqa", "fv", "fv*", "fq", "fta"]);
-const sectionTags = new Set(["s1", "s2", "s3", "s4", "ms", "ms1", "mr", "d"]);
-
-function walkObjects(objects: any[], visitor: (object: any) => void) {
-  for (const object of objects ?? []) {
-    visitor(object);
-    if (Array.isArray(object?.children)) walkObjects(object.children, visitor);
-  }
-}
-
-function verseText(verse: any): string {
-  const parts: string[] = [];
-  walkObjects(verse?.verseObjects ?? [], (object) => {
-    if (hiddenTags.has(object?.tag) || object?.type === "footnote" || sectionTags.has(object?.tag)) return;
-    if (typeof object?.text === "string") parts.push(object.text);
-    else if (object?.tag === "+w" || object?.tag === "+w*" || object?.type === "word") {
-      parts.push(parseWord(String(object?.content ?? "")).text);
-    } else if (["wj", "wj*", "nd", "nd*", "add", "+add"].includes(object?.tag) && typeof object?.content === "string") {
-      parts.push(parseWord(object.content).text);
-    }
-  });
-  return parts.join(" ").replace(/¶/g, "").replace(/\s+/g, " ").trim();
-}
-
-function verseHeadings(verse: any): string[] {
-  const headings: string[] = [];
-  walkObjects(verse?.verseObjects ?? [], (object) => {
-    if (!sectionTags.has(object?.tag)) return;
-    const heading = String(object?.content ?? object?.text ?? "").replace(/\s+/g, " ").trim();
-    if (heading && !headings.includes(heading)) headings.push(heading);
-  });
-  return headings;
-}
 
 function crossReferenceHref(ref: string, version: string, books: any[], language: string) {
   const match = ref.match(/^(.+?)\s+(\d+):(\d+)/);
@@ -100,14 +67,15 @@ function studyReference(reference: any, version: string, books: any[], language:
   return { label: `${matchedBook?.n ?? reference.book} ${reference.chapter}:${reference.verse}`, href: `/${version}/${slug}/${reference.chapter}#${reference.verse}` };
 }
 
-function ReaderNav({ mode, setMode }: { mode: ReaderMode; setMode: (mode: ReaderMode) => void }) {
+function ReaderNav({ language, mode, setMode }: { language: string; mode: ReaderMode; setMode: (mode: ReaderMode) => void }) {
+  const t = readerText(language);
   const items = [
-    { id: "read" as const, label: "Read", icon: BookOpen },
-    { id: "compare" as const, label: "Compare", icon: Columns2 },
-    { id: "study" as const, label: "Study", icon: LibraryBig },
+    { id: "read" as const, label: t.read, icon: BookOpen },
+    { id: "compare" as const, label: t.compare, icon: Columns2 },
+    { id: "study" as const, label: t.study, icon: LibraryBig },
   ];
   return (
-    <nav className="reader-primary-nav" aria-label="Bible tools">
+    <nav className="reader-primary-nav" aria-label={t.bibleTools}>
       <div className="reader-nav-stack">
         {items.map(({ id, label, icon: Icon }) => (
           <button key={id} type="button" className="reader-nav-button" data-active={mode === id} aria-pressed={mode === id} onClick={() => setMode(id)}>
@@ -117,38 +85,55 @@ function ReaderNav({ mode, setMode }: { mode: ReaderMode; setMode: (mode: Reader
         ))}
         <Link className="reader-nav-button" href="/library#notes">
           <StickyNote aria-hidden="true" />
-          <span>Notes</span>
+          <span>{t.notes}</span>
         </Link>
         <Link className="reader-nav-button" href="/library#bookmarks">
           <Bookmark aria-hidden="true" />
-          <span>Bookmarks</span>
+          <span>{t.bookmarks}</span>
         </Link>
       </div>
       <Link className="reader-nav-button reader-settings" href="/translations">
         <Settings2 aria-hidden="true" />
-        <span>Settings</span>
+        <span>{t.settings}</span>
       </Link>
     </nav>
   );
 }
 
-function ChapterRail({ version, bookInfo, chapter, chapterTitles }: any) {
+function ChapterRail({ language, version, bookInfo, chapter, chapterTitles }: any) {
+  const t = readerText(language);
   const currentChapter = Number(chapter);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Scroll only the list, never the page, so that the open chapter is in view.
+  useEffect(() => {
+    const list = listRef.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !current) return;
+    const box = list.getBoundingClientRect();
+    const item = current.getBoundingClientRect();
+    list.scrollBy({
+      left: item.left + item.width / 2 - (box.left + box.width / 2),
+      top: item.top + item.height / 2 - (box.top + box.height / 2),
+      behavior: "instant",
+    });
+  }, [chapter]);
+
   return (
-    <aside className="reader-chapter-rail" aria-label={`${bookInfo.n} chapters`}>
+    <aside className="reader-chapter-rail" aria-label={t.chaptersOf(bookInfo.n)}>
       <div className="reader-rail-title">
-        <Link href={`/${version}`} aria-label="Choose a book"><ChevronLeft aria-hidden="true" /></Link>
+        <Link href={`/${version}`} aria-label={t.chooseBookLabel}><ChevronLeft aria-hidden="true" /></Link>
         <h2>{bookInfo.n}</h2>
       </div>
       <Link className="reader-overview-button" href={`/${version}/${bookInfo.slug}`}>
-        <span>Book overview</span><ChevronRight aria-hidden="true" />
+        <span>{t.bookOverview}</span><ChevronRight aria-hidden="true" />
       </Link>
-      <p className="reader-rail-label">Chapters</p>
-      <div className="reader-chapter-list">
+      <p className="reader-rail-label">{t.chapters}</p>
+      <div className="reader-chapter-list" ref={listRef}>
         {Array.from({ length: bookInfo.c }, (_, index) => index + 1).map((item) => (
           <Link key={item} href={`/${version}/${bookInfo.slug}/${item}`} data-active={item === currentChapter} aria-current={item === currentChapter ? "page" : undefined}>
             <span>{item}</span>
-            <small>{chapterTitles?.[item] ?? `Chapter ${item}`}</small>
+            <small>{chapterTitles?.[item] ?? t.chapterN(item)}</small>
           </Link>
         ))}
       </div>
@@ -167,8 +152,8 @@ function ScriptureColumn({
   commentary,
 }: any) {
   const verses = useMemo(() => Object.entries(json).filter(([key]) => /^\d+$/.test(key)), [json]);
-  const nativeSections = useMemo(() => verses.flatMap(([key, verse]) => verseHeadings(verse).map((title, index) => ({ id: `native-section-${key}-${index}`, verse: Number(key), title }))), [verses]);
-  const cachedSections = useMemo(() => (commentary?.sections ?? []).filter((section: any) => section?.title && section.title !== "Study this chapter").map((section: any) => ({ id: `cached-section-${section.fromVerse}`, verse: Number(section.fromVerse), title: section.title })), [commentary]);
+  const nativeSections = useMemo(() => verses.flatMap(([key, verse]: [string, any]) => (verse.headings ?? []).map((title: string, index: number) => ({ id: `native-section-${key}-${index}`, verse: Number(key), title }))), [verses]);
+  const cachedSections = useMemo(() => (commentary?.sections ?? []).filter((section: any) => section?.title && section.title !== "Study this chapter" && section.title !== "دراسة هذا الفصل").map((section: any) => ({ id: `cached-section-${section.fromVerse}`, verse: Number(section.fromVerse), title: section.title })), [commentary]);
   const sections = nativeSections.length ? nativeSections : cachedSections;
   const cachedSectionsByVerse = useMemo(() => new Map<number, { id: string; verse: number; title: string }>(cachedSections.map((section: any) => [section.verse, section])), [cachedSections]);
 
@@ -190,14 +175,14 @@ function ScriptureColumn({
     <div className="reader-text-layout">
       <div className={`reader-scripture ${language === "Arabic" ? "reader-scripture-arabic" : ""}`}>
       {verses.map(([key, verse]: [string, any]) => {
-        const text = verseText(verse);
+        const text = verse.text;
         const open = selectedVerse?.key === key && selectedVerse?.version === version;
         const cachedSection = cachedSectionsByVerse.get(Number(key));
         return (
           <React.Fragment key={key}>
             {cachedSection && nativeSections.length ? <span id={cachedSection.id} data-section-verse={cachedSection.verse} className="reader-section-anchor" aria-hidden="true" /> : null}
             {cachedSection && !nativeSections.length ? <h2 id={cachedSection.id} data-section-verse={cachedSection.verse}>{cachedSection.title}</h2> : null}
-            {verseHeadings(verse).map((heading, index) => <h2 id={`native-section-${key}-${index}`} key={heading}>{heading}</h2>)}
+            {(verse.headings ?? []).map((heading: string, index: number) => <h2 id={`native-section-${key}-${index}`} key={heading}>{heading}</h2>)}
             <span
               role="button"
               tabIndex={0}
@@ -246,22 +231,23 @@ function VerseDetailsDrawer({
   books: any[];
 }) {
   if (!selectedVerse) return null;
+  const t = readerText(language);
   const { key, text } = selectedVerse;
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
-      <DrawerContent className="reader-details-drawer border-border bg-background p-6 sm:p-8">
+      <DrawerContent dir={direction(language)} lang={languageCode(language)} className="reader-details-drawer border-border bg-background p-6 sm:p-8">
         <div className="reader-drawer-heading">
           <div>
             <DrawerTitle className="reader-drawer-title">{bookInfo.n} {chapter}:{key}</DrawerTitle>
-            <DrawerDescription className="reader-drawer-description">Footnotes, references, bookmark, note, and sharing.</DrawerDescription>
+            <DrawerDescription className="reader-drawer-description">{t.verseDetails}</DrawerDescription>
           </div>
           <DrawerClose asChild>
-            <button type="button" className="reader-drawer-close" aria-label="Close verse details"><X aria-hidden="true" /></button>
+            <button type="button" className="reader-drawer-close" aria-label={t.closeVerseDetails}><X aria-hidden="true" /></button>
           </DrawerClose>
         </div>
         <blockquote className="reader-drawer-verse">“{text}”</blockquote>
-        <LocalVerseTools reference={`${version}:${bookInfo.slug}:${chapter}:${key}`} label={`${bookInfo.n} ${chapter}:${key}`} text={text} />
+        <LocalVerseTools language={language} reference={`${version}:${bookInfo.slug}:${chapter}:${key}`} label={`${bookInfo.n} ${chapter}:${key}`} text={text} />
         {chapterCrossReferences?.[key]?.length ? (
           <div className="reader-drawer-references">
             {chapterCrossReferences[key].slice(0, 8).map((ref: string) => <Link key={ref} href={crossReferenceHref(ref, version, books, language)}>{crossReferenceLabel(ref, books)}</Link>)}
@@ -273,7 +259,8 @@ function VerseDetailsDrawer({
   );
 }
 
-function StudyPanel({ mode, language, version, bookInfo, chapter, commentary, json, chapterCrossReferences, books, comparisonVersion, comparisonState, comparisonJson, versions, comparisonBookSlugs }: any) {
+function StudyPanel({ mode, language, version, bookInfo, chapter, commentary, json, chapterCrossReferences, books, comparisonVersion, comparisonState, comparisonJson, versions, comparisonBookSlugs, chapterStudies, uiLanguage }: any) {
+  const t = readerText(uiLanguage);
   const section = commentary?.sections?.[0];
   const observations = section?.commentary ?? section?.observations ?? [];
   const references = useMemo(() => [...new Set(Object.values(chapterCrossReferences ?? {}).flat() as string[])].slice(0, 4), [chapterCrossReferences]);
@@ -294,13 +281,13 @@ function StudyPanel({ mode, language, version, bookInfo, chapter, commentary, js
 
   if (mode === "compare") {
     return (
-      <aside className="reader-study-panel reader-comparison-panel" aria-label="Translation comparison">
-        <div className="reader-panel-heading"><h2>Compare translations</h2><Columns2 aria-hidden="true" /></div>
+      <aside className="reader-study-panel reader-comparison-panel" aria-label={t.translationComparison}>
+        <div className="reader-panel-heading"><h2>{t.compareTranslations}</h2><Columns2 aria-hidden="true" /></div>
         <div className="reader-panel-translation">{versionsDropDown(versions, version, bookInfo.slug, chapter, comparisonVersion, true, comparisonBookSlugs)}</div>
         <p className="reader-panel-muted">{comparisonInfo?.name ?? comparisonVersion?.toUpperCase()}</p>
-        {comparisonState === "same" ? <p>Choose a different translation to compare.</p> : comparisonState === "error" ? <p>Comparison could not load. Choose another translation or try again.</p> : !comparisonJson ? <p>Loading comparison translation...</p> : (
-          <div className="reader-comparison-verses">
-            {Object.entries(comparisonJson).filter(([key]) => /^\d+$/.test(key)).map(([key, verse]: [string, any]) => <p key={key}><sup>{key}</sup>{verseText(verse)}</p>)}
+        {comparisonState === "same" ? <p>{t.chooseDifferent}</p> : comparisonState === "error" ? <p>{t.compareError}</p> : !comparisonJson ? <p>{t.compareLoading}</p> : (
+          <div className="reader-comparison-verses" dir={direction(comparisonInfo?.lang)} lang={languageCode(comparisonInfo?.lang)}>
+            {Object.entries(comparisonJson).filter(([key]) => /^\d+$/.test(key)).map(([key, verse]: [string, any]) => <p key={key}><sup>{key}</sup>{verse.text}</p>)}
           </div>
         )}
       </aside>
@@ -308,9 +295,9 @@ function StudyPanel({ mode, language, version, bookInfo, chapter, commentary, js
   }
 
   return (
-    <aside className={`reader-study-panel ${mode === "study" ? "reader-panel-mobile-open" : ""}`} aria-label="Study this passage">
-      <div className="reader-panel-heading"><h2>Study this passage</h2><Sparkles aria-hidden="true" /></div>
-      {commentary?.sections?.length ? <nav className="reader-study-outline" aria-label="Passage sections">{commentary.sections.map((studySection: any) => <a key={studySection.fromVerse} href={`#cached-section-${studySection.fromVerse}`} data-active={activeSectionVerse === studySection.fromVerse} onClick={(event) => { event.preventDefault(); document.getElementById(`cached-section-${studySection.fromVerse}`)?.scrollIntoView({ block: "start" }); }}><span className="reader-study-outline-verse">{studySection.fromVerse}</span><span className="reader-study-outline-title">{studySection.title}</span></a>)}</nav> : null}
+    <aside className={`reader-study-panel ${mode === "study" ? "reader-panel-mobile-open" : ""}`} aria-label={t.studyPassage}>
+      <div className="reader-panel-heading"><h2>{t.studyPassage}</h2><Sparkles aria-hidden="true" /></div>
+      {commentary?.sections?.length ? <nav className="reader-study-outline" aria-label={t.passageSections}>{commentary.sections.map((studySection: any) => <a key={studySection.fromVerse} href={`#cached-section-${studySection.fromVerse}`} data-active={activeSectionVerse === studySection.fromVerse} onClick={(event) => { event.preventDefault(); document.getElementById(`cached-section-${studySection.fromVerse}`)?.scrollIntoView({ block: "start" }); }}><span className="reader-study-outline-verse">{studySection.fromVerse}</span><span className="reader-study-outline-title">{studySection.title}</span></a>)}</nav> : null}
       {mode === "study" ? commentary?.sections?.map((studySection: any) => {
         const importantVerses = commentary?.importantVerses?.filter((verse: any) => verse.verse >= studySection.fromVerse && verse.verse <= studySection.toVerse) ?? [];
         return (
@@ -321,7 +308,7 @@ function StudyPanel({ mode, language, version, bookInfo, chapter, commentary, js
             {importantVerses.map((important: any) => (
               <figure className="reader-important-verse" key={important.verse}>
                 <Link href={`#${important.verse}`}><strong>{bookInfo.n} {chapter}:{important.verse}</strong></Link>
-                {json?.[String(important.verse)] ? <blockquote>“{verseText(json[String(important.verse)])}”</blockquote> : null}
+                {json?.[String(important.verse)] ? <blockquote>“{json[String(important.verse)].text}”</blockquote> : null}
                 <figcaption>{important.commentary}</figcaption>
                 {important.crossReferences?.length ? <div className="reader-important-references">{important.crossReferences.map((reference: any, index: number) => {
                   const item = studyReference(reference, version, books, language);
@@ -333,29 +320,41 @@ function StudyPanel({ mode, language, version, bookInfo, chapter, commentary, js
         );
       }) : (
         <section className="reader-insight-section">
-          <h3><BookOpen aria-hidden="true" /> Insight</h3>
+          <h3><BookOpen aria-hidden="true" /> {t.insight}</h3>
           <p><strong>{bookInfo.n} {chapter}:{section?.fromVerse ?? 1}{section?.toVerse ? `-${section.toVerse}` : ""}</strong></p>
           {observations.slice(0, 2).map((observation: string, index: number) => <p key={index}>{observation}</p>)}
         </section>
       )}
       {references.length ? (
         <section className="reader-references-section">
-          <h3><Columns2 aria-hidden="true" /> Scripture references</h3>
-          {references.map((ref) => <Link key={ref} href={crossReferenceHref(ref, version, books, language)}><span><u>{crossReferenceLabel(ref, books)}</u><small>Open this cross-reference in {version.toUpperCase()}.</small></span><ChevronRight aria-hidden="true" /></Link>)}
+          <h3><Columns2 aria-hidden="true" /> {t.references}</h3>
+          {references.map((ref) => <Link key={ref} href={crossReferenceHref(ref, version, books, language)}><span><u>{crossReferenceLabel(ref, books)}</u><small>{t.openReference(version.toUpperCase())}</small></span><ChevronRight aria-hidden="true" /></Link>)}
         </section>
       ) : null}
       {mode === "study" && commentary?.questions?.length ? (
-        <section className="reader-questions-section"><h3>Questions for reflection</h3>{commentary.questions.map((question: string) => <p key={question}>{question}</p>)}</section>
+        <section className="reader-questions-section"><h3>{t.reflection}</h3>{commentary.questions.map((question: string) => <p key={question}>{question}</p>)}</section>
       ) : null}
       {mode === "study" && commentary?.alternateViews?.length ? (
-        <section className="reader-alternate-views"><h3>Alternate Christian views</h3><p>Where Christians differ, these summaries are presented fairly.</p>{commentary.alternateViews.map((view: any, index: number) => <div key={index}><p>{view.summary}</p>{view.citedVerses?.length ? <div className="reader-important-references">{view.citedVerses.map((verse: number) => <Link key={verse} href={`#${verse}`}>{bookInfo.n} {chapter}:{verse}</Link>)}</div> : null}</div>)}</section>
+        <section className="reader-alternate-views"><h3>{t.alternateViews}</h3><p>{t.alternateViewsNote}</p>{commentary.alternateViews.map((view: any, index: number) => <div key={index}><p>{view.summary}</p>{view.citedVerses?.length ? <div className="reader-important-references">{view.citedVerses.map((verse: number) => <Link key={verse} href={`#${verse}`}>{bookInfo.n} {chapter}:{verse}</Link>)}</div> : null}</div>)}</section>
       ) : null}
+      <ChapterStudies language={uiLanguage} studies={chapterStudies} />
       <form className="reader-explore-form" action="/search" method="get">
-        <label htmlFor="passage-search">Explore this passage</label>
-        <div><input id="passage-search" name="q" placeholder={`Search Scripture alongside ${bookInfo.n} ${chapter}`} /><button type="submit" aria-label="Search Scripture"><ChevronRight aria-hidden="true" /></button></div>
-        <small>Search runs locally in your browser. No question or reading history is sent to a server.</small>
+        <input type="hidden" name="v" value={version} />
+        <label htmlFor="passage-search">{t.explorePassage}</label>
+        <div><input id="passage-search" name="q" placeholder={t.explorePlaceholder} /><button type="submit" aria-label={t.searchScripture}><ChevronRight aria-hidden="true" /></button></div>
+        <small>{t.explorePrivacy}</small>
       </form>
     </aside>
+  );
+}
+
+function ChapterStudies({ language, studies }: { language: string; studies: { slug: string; title: string }[] }) {
+  if (!studies?.length) return null;
+  return (
+    <section className="reader-chapter-studies">
+      <h3>{readerText(language).chapterQuestions}</h3>
+      {studies.map((study) => <Link key={study.slug} href={`/study/${study.slug}`}><span>{study.title.replace(/^[^:]{1,40}\d+: /, "")}</span><ChevronRight aria-hidden="true" /></Link>)}
+    </section>
   );
 }
 
@@ -376,7 +375,9 @@ export function BibleReaderWorkspace({
   books,
   initialCommentary,
   chapterTitles,
+  chapterStudies,
 }: any) {
+  const t = readerText(language);
   const currentChapter = Number(chapter);
   const [mode, setMode] = useState<ReaderMode>("read");
   const [requestedComparison, setRequestedComparison] = useState<string | null>(null);
@@ -404,7 +405,7 @@ export function BibleReaderWorkspace({
       .then((response) => response.ok ? response.json() : Promise.reject(new Error("Comparison translation unavailable")))
       .then((artifact) => {
         const verses = artifact?.chapters?.[chapter] ?? [];
-        const normalized = Object.fromEntries(verses.map((item: any) => [String(item.verse), { verseObjects: [{ type: "text", text: item.text }] }]));
+        const normalized = Object.fromEntries(verses.map((item: any) => [String(item.verse), { text: item.text }]));
         if (!controller.signal.aborted) { setComparisonJson(normalized); setComparisonState("ready"); }
       })
       .catch(() => { if (!controller.signal.aborted) setComparisonState("error"); });
@@ -436,7 +437,7 @@ export function BibleReaderWorkspace({
         return;
       }
 
-      setSelectedVerse({ key: requestedVerse, version, text: verseText(json[requestedVerse]) });
+      setSelectedVerse({ key: requestedVerse, version, text: json[requestedVerse].text });
       setDetailsOpen(false);
       if (url.searchParams.get("verse") !== requestedVerse || url.hash !== `#${requestedVerse}`) {
         url.searchParams.set("verse", requestedVerse);
@@ -492,7 +493,7 @@ export function BibleReaderWorkspace({
       return;
     }
     window.speechSynthesis.cancel();
-    const text = Object.entries(json).filter(([key]) => /^\d+$/.test(key)).map(([, verse]) => verseText(verse)).join(" ");
+    const text = Object.entries(json).filter(([key]) => /^\d+$/.test(key)).map(([, verse]: [string, any]) => verse.text).join(" ");
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = language === "Arabic" ? "ar" : "en";
     utterance.onend = () => { utteranceRef.current = null; setIsReading(false); };
@@ -529,9 +530,15 @@ export function BibleReaderWorkspace({
   }
 
   const subtitle = initialCommentary?.sections?.[0]?.title;
+  const nextBook = books.find((item: any) => item.b === bookInfo.b + 1);
+  const continueTo = currentChapter < bookInfo.c
+    ? { href: `/${version}/${book}/${currentChapter + 1}`, label: `${bookInfo.n} ${currentChapter + 1}`, title: chapterTitles?.[currentChapter + 1] }
+    : nextBook
+      ? { href: `/${version}/${nextBook.slug}/1`, label: `${nextBook.n} 1`, title: undefined }
+      : null;
 
   return (
-    <div className="bible-reader-app" dir={language === "Arabic" ? "rtl" : "ltr"}>
+    <div className="bible-reader-app" dir={direction(language)} lang={languageCode(language)}>
       <RecentReadingTracker
         version={version}
         book={book}
@@ -544,35 +551,37 @@ export function BibleReaderWorkspace({
       </Suspense>
       <header className="reader-topbar">
         <div className="reader-topbar-brand">
-          <Link className="reader-wordmark" href="/" aria-label="Bible home">Bible</Link>
-          <Link className="reader-topbar-books" href={`/${version}`}>Books</Link>
+          <Link className="reader-wordmark" href="/" aria-label={t.bibleHome}>Bible</Link>
+          <Link className="reader-topbar-books" href={`/${version}`}>{t.books}</Link>
         </div>
         <form className="reader-global-search" action="/search" method="get">
+          <input type="hidden" name="v" value={version} />
           <Search aria-hidden="true" />
-          <input ref={searchRef} name="q" placeholder="Go to a passage, search Scripture, or explore a question" aria-label="Search Scripture" />
+          <input ref={searchRef} name="q" placeholder={t.searchPlaceholder} aria-label={t.searchScripture} />
           <kbd>⌘ K</kbd>
         </form>
         <div className="reader-topbar-actions">
           {versionsDropDown(versions, version, book, chapter, comparisonVersion, false, comparisonBookSlugs)}
-          <RecentReadingMenu />
-          <ThemeToggle />
+          <RecentReadingMenu language={language} />
+          <ThemeToggle language={language} />
         </div>
       </header>
 
       <div className="reader-workspace" data-mode={mode}>
-        <ReaderNav mode={mode} setMode={setMode} />
-        <ChapterRail version={version} bookInfo={bookInfo} chapter={chapter} chapterTitles={chapterTitles} />
+        <ReaderNav language={language} mode={mode} setMode={setMode} />
+        <ChapterRail language={language} version={version} bookInfo={bookInfo} chapter={chapter} chapterTitles={chapterTitles} />
         <main className="reader-main" id="chapter-text">
           <div className="reader-main-heading">
-            <div><h1>{bookInfo.n} {chapter}</h1>{subtitle && subtitle !== "Study this chapter" ? <p>{subtitle}</p> : null}</div>
+            <div><h1>{bookInfo.n} {chapter}</h1>{subtitle && subtitle !== "Study this chapter" && subtitle !== "دراسة هذا الفصل" ? <p>{subtitle}</p> : null}</div>
             <div className="reader-main-tools">
-              <button type="button" aria-label={isReading ? "Stop reading this chapter" : "Listen to this chapter"} title={isReading ? "Stop reading" : "Listen to chapter"} aria-pressed={isReading} onClick={toggleChapterAudio}>{isReading ? <Square aria-hidden="true" /> : <Volume2 aria-hidden="true" />}</button>
-              <button type="button" aria-label="Toggle verse by verse layout" aria-pressed={verseByVerse} onClick={() => setVerseByVerse((value) => !value)}><ListOrdered aria-hidden="true" /></button>
+              <button type="button" aria-label={isReading ? t.stopListening : t.listen} title={isReading ? t.stopListening : t.listen} aria-pressed={isReading} onClick={toggleChapterAudio}>{isReading ? <Square aria-hidden="true" /> : <Volume2 aria-hidden="true" />}</button>
+              <button type="button" aria-label={t.verseByVerse} aria-pressed={verseByVerse} onClick={() => setVerseByVerse((value) => !value)}><ListOrdered aria-hidden="true" /></button>
             </div>
           </div>
           <ScriptureColumn language={language} json={json} selectedVerse={selectedVerse} onSelectVerse={handleSelectVerse} version={version} versions={versions} verseByVerse={verseByVerse} commentary={initialCommentary} />
           {selectedVerse ? (
             <VerseSelectionBar
+              language={language}
               reference={`${bookInfo.n} ${chapter}:${selectedVerse.key}`}
               version={version}
               verse={selectedVerse.key}
@@ -581,12 +590,19 @@ export function BibleReaderWorkspace({
               onClose={clearVerseSelection}
             />
           ) : null}
-          <nav className="reader-chapter-pagination" aria-label="Adjacent chapters">
-            {currentChapter > 1 ? <Link href={`/${version}/${book}/${currentChapter - 1}`}><ChevronLeft aria-hidden="true" /> Previous</Link> : <span />}
-            {currentChapter < bookInfo.c ? <Link href={`/${version}/${book}/${currentChapter + 1}`}>Next <ChevronRight aria-hidden="true" /></Link> : null}
+          {continueTo ? (
+            <Link className="reader-continue" href={continueTo.href}>
+              <span><small>{t.continueReading}</small><strong>{continueTo.label}</strong>{continueTo.title ? <em>{continueTo.title}</em> : null}</span>
+              <ChevronRight aria-hidden="true" />
+            </Link>
+          ) : null}
+          <nav className="reader-chapter-pagination" aria-label={t.adjacentChapters}>
+            {currentChapter > 1 ? <Link href={`/${version}/${book}/${currentChapter - 1}`}><ChevronLeft aria-hidden="true" /> {t.previous}</Link> : <span />}
+            {currentChapter < bookInfo.c ? <Link href={`/${version}/${book}/${currentChapter + 1}`}>{t.next} <ChevronRight aria-hidden="true" /></Link> : null}
           </nav>
+          <ChapterStudies language={language} studies={chapterStudies} />
         </main>
-        <StudyPanel mode={mode} language={mode === "compare" ? comparisonLanguage : language} version={version} bookInfo={mode === "compare" ? comparisonBookInfo : bookInfo} chapter={chapter} commentary={initialCommentary} json={json} chapterCrossReferences={chapterCrossReferences} books={mode === "compare" ? comparisonBooks : books} comparisonVersion={comparisonVersion} comparisonState={comparisonState} comparisonJson={comparisonJson} versions={versions} comparisonBookSlugs={comparisonBookSlugs} />
+        <StudyPanel uiLanguage={language} chapterStudies={mode === "study" ? chapterStudies : null} mode={mode} language={mode === "compare" ? comparisonLanguage : language} version={version} bookInfo={mode === "compare" ? comparisonBookInfo : bookInfo} chapter={chapter} commentary={initialCommentary} json={json} chapterCrossReferences={chapterCrossReferences} books={mode === "compare" ? comparisonBooks : books} comparisonVersion={comparisonVersion} comparisonState={comparisonState} comparisonJson={comparisonJson} versions={versions} comparisonBookSlugs={comparisonBookSlugs} />
       </div>
       <VerseDetailsDrawer selectedVerse={selectedVerse} open={detailsOpen} onOpenChange={setDetailsOpen} language={language} version={version} bookInfo={bookInfo} chapter={chapter} chapterCrossReferences={chapterCrossReferences} books={books} />
     </div>

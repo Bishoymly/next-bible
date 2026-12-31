@@ -1,15 +1,16 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
+import { readerText } from "@/lib/readerText";
 import { useTheme } from "next-themes";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-export function ThemeToggle() {
+export function ThemeToggle({ language }: { language?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
-  const label = "Toggle color theme";
+  const label = readerText(language).toggleTheme;
 
   return (
     <TooltipProvider delayDuration={350}>

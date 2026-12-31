@@ -2,28 +2,28 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import legacy from "@/public/generated/legacy/manifest.json";
+import { StudyGroupGrid } from "@/components/study-group-grid";
+import { getStudies } from "@/lib/studies";
 import { ReaderPage } from "@/components/reader-page";
 
 type Params = { topic: string };
 const topics = (legacy.records as { kind?: string; slug?: string }[]).filter((record) => record.kind === "topics" && record.slug).map((record) => record.slug!);
 export const dynamicParams = false;
 export function generateStaticParams(): Params[] { return topics.map((topic) => ({ topic })); }
-export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> { const { topic } = await params; const label = topic === "unknown" ? "Unclassified study archive" : topic.replaceAll("-", " "); return { title: label, alternates: { canonical: `/topics/${topic}` } }; }
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> { const { topic } = await params; const label = topic === "unknown" ? "Studies by book" : topic.replaceAll("-", " "); return { title: label, alternates: { canonical: topic === "unknown" ? "/study" : `/topics/${topic}` } }; }
 export default async function TopicPage({ params }: { params: Promise<Params> }) {
   const { topic } = await params;
-  const label = topic === "unknown" ? "Unclassified study archive" : topic.replaceAll("-", " ");
-  const studies = (legacy.studies as { slug: string; title: string; topicSlug: string }[]).filter((study) => study.topicSlug === topic);
-  const displayedStudies = studies.slice(0, 24);
+  const label = topic === "unknown" ? "Studies by book" : topic.replaceAll("-", " ");
+  const studies = getStudies().filter((study) => study.topicSlug === topic && study.language === "English");
   return (
     <ReaderPage
       title={label}
-      description={topic === "unknown" ? "Older imported studies that still need topic classification. The original URLs remain available." : "Published studies connected to this subject. Open a study, then check its references in the reader."}
+      description={topic === "unknown" ? "These studies are arranged by the book of the Bible they come from." : "Published studies connected to this subject. Open a study, then check its references in the reader."}
       compactTitle={topic === "unknown"}
     >
-      {studies.length ? (
-        <>
+      {topic === "unknown" ? <StudyGroupGrid /> : studies.length ? (
           <ul className="reader-study-list">
-            {displayedStudies.map((study) => (
+            {studies.map((study) => (
               <li key={study.slug}>
                 <Link href={`/study/${study.slug}`}>
                   <span>{study.title}</span>
@@ -32,12 +32,6 @@ export default async function TopicPage({ params }: { params: Promise<Params> })
               </li>
             ))}
           </ul>
-          {studies.length > displayedStudies.length ? (
-            <p className="reader-archive-note">
-              Showing {displayedStudies.length} of {studies.length} imported studies. Use Scripture search or the reader for a passage-specific study.
-            </p>
-          ) : null}
-        </>
       ) : (
         <div className="reader-empty-state">
           <h2>No studies are assigned yet</h2>

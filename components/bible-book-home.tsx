@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import { UtilityHeader } from "@/components/utility-header";
 import versionsDropDown from "@/components/versions-drop-down";
+import { direction, languageCode, readerText, versionName } from "@/lib/readerText";
 import { uiText } from "@/lib/uiText";
 
 const amiri = Amiri({
@@ -33,13 +34,15 @@ export function BibleBookHome({
 }) {
   const isArabic = language === "Arabic";
   const text = uiText[language];
+  const t = readerText(language);
 
   return (
     <div
       className={`bible-reader-app reader-site-page reader-book-page ${isArabic ? amiri.className : ""}`}
-      dir={isArabic ? "rtl" : "ltr"}
+      dir={direction(language)}
+      lang={languageCode(language)}
     >
-      <UtilityHeader />
+      <UtilityHeader language={language} />
       <div className="reader-book-layout">
         <aside className="reader-book-sidebar">
           <ScrollArea className="reader-book-sidebar-scroll">
@@ -60,17 +63,18 @@ export function BibleBookHome({
             <div className="reader-book-context">
               <div>
                 <span>{text.bookIntroduction}</span>
-                <strong>{versions.find((item) => item.id === version)?.name}</strong>
+                <strong>{versionName(versions.find((item) => item.id === version), language)}</strong>
               </div>
               <div className="reader-book-context-actions">
                 <Sheet>
                   <SheetTrigger asChild>
                     <button type="button" className="reader-book-menu-button">
                       <Menu aria-hidden="true" />
-                      Books
+                      {t.books}
                     </button>
                   </SheetTrigger>
                   <SheetContent
+                    dir={direction(language)}
                     side={isArabic ? "right" : "left"}
                     className="w-[92vw] max-w-md border-border bg-background p-0"
                   >
@@ -116,7 +120,7 @@ export function BibleBookHome({
                 className="reader-button reader-button-primary"
                 href={`/${version}/${book}/1`}
               >
-                Read chapter 1
+                {t.readChapterOne}
                 <ArrowRight aria-hidden="true" />
               </Link>
             </div>
@@ -125,7 +129,7 @@ export function BibleBookHome({
           {curation.overviewParagraphs.length > 1 ? (
             <section className="reader-book-section" aria-labelledby="book-context-title">
               <div className="reader-page-section-heading">
-                <h2 id="book-context-title">Context for reading</h2>
+                <h2 id="book-context-title">{t.contextForReading}</h2>
               </div>
               <div className="reader-book-overview reader-book-context-copy">
                 {curation.overviewParagraphs.slice(1).map((paragraph, index) => (
@@ -137,8 +141,8 @@ export function BibleBookHome({
 
           <section className="reader-book-section" aria-labelledby="movements-title">
             <div className="reader-page-section-heading">
-              <h2 id="movements-title">Major movements</h2>
-              <p>Follow the structure of {bookInfo.n} from beginning to end.</p>
+              <h2 id="movements-title">{t.majorMovements}</h2>
+              <p>{t.movementsHint(bookInfo.n)}</p>
             </div>
             <div className="reader-book-movements">
               {curation.sections.map((group) => (
@@ -162,8 +166,8 @@ export function BibleBookHome({
 
           <section className="reader-book-section" aria-labelledby="chapters-title">
             <div className="reader-page-section-heading">
-              <h2 id="chapters-title">Choose a chapter</h2>
-              <p>Open the biblical text with study and comparison tools close by.</p>
+              <h2 id="chapters-title">{t.chooseChapter}</h2>
+              <p>{t.chooseChapterHint}</p>
             </div>
             <div className="reader-book-chapters">
               {Array.from({ length: bookInfo.c }, (_, index) => index + 1).map(
@@ -179,33 +183,25 @@ export function BibleBookHome({
             </div>
           </section>
 
-          <nav className="reader-book-neighbors" aria-label="Adjacent books">
+          <nav className="reader-book-neighbors" aria-label={t.adjacentBooks}>
             <Link href={`/${version}/${bookInfo.previousBook?.slug}`}>
-              {isArabic ? (
-                <ArrowRight aria-hidden="true" />
-              ) : (
-                <ArrowLeft aria-hidden="true" />
-              )}
+              <ArrowLeft aria-hidden="true" />
               <span>
-                <small>Previous book</small>
+                <small>{t.previousBook}</small>
                 <strong>{bookInfo.previousBook?.n}</strong>
               </span>
             </Link>
             <Link href={`/${version}/${bookInfo.nextBook?.slug}`}>
               <span>
-                <small>Next book</small>
+                <small>{t.nextBook}</small>
                 <strong>{bookInfo.nextBook?.n}</strong>
               </span>
-              {isArabic ? (
-                <ArrowLeft aria-hidden="true" />
-              ) : (
-                <ArrowRight aria-hidden="true" />
-              )}
+              <ArrowRight aria-hidden="true" />
             </Link>
           </nav>
         </main>
       </div>
-      <ReaderPageFooter />
+      <ReaderPageFooter language={language} />
     </div>
   );
 }

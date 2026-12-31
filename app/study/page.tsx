@@ -3,8 +3,9 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ScriptureSearch } from "@/components/scripture-search";
 import { ReaderPage } from "@/components/reader-page";
+import { StudyGroupGrid } from "@/components/study-group-grid";
 
-export const metadata: Metadata = { title: "Guided Study", description: "Local, source-backed Scripture study and search.", alternates: { canonical: "/study" } };
+export const metadata: Metadata = { title: "Bible studies by book", description: "Nearly a thousand short Bible studies, arranged by book, with links to every passage they use.", alternates: { canonical: "/study" } };
 export default function StudyPage() {
   return (
     <ReaderPage
@@ -28,6 +29,13 @@ export default function StudyPage() {
           <p>Search the biblical text, then open a result in the reader.</p>
         </div>
         <ScriptureSearch />
+      </section>
+      <section className="reader-page-section" aria-labelledby="study-books-title">
+        <div className="reader-page-section-heading">
+          <h2 id="study-books-title">Studies by book</h2>
+          <p>Choose a book to see every question answered from it.</p>
+        </div>
+        <StudyGroupGrid />
       </section>
     </ReaderPage>
   );
