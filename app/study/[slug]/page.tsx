@@ -1,65 +1,97 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import Link from "next/link";
-import fs from "node:fs";
-import path from "node:path";
-import legacy from "@/public/generated/legacy/manifest.json";
-import { ArrowLeft, BookOpenText } from "lucide-react";
+import { notFound } from "next/navigation";
+import { ArrowRight, BookOpenText } from "lucide-react";
 import { ReaderPage } from "@/components/reader-page";
+import getBooks from "@/lib/getBooks";
+import { referenceHref, splitReferences } from "@/lib/references";
+import { ARABIC_STUDIES, findStudyByQuestion, GENERAL_QUESTIONS, getRelatedStudies, getStudies, getStudy, isStudyHeading } from "@/lib/studies";
 
 type Params = { slug: string };
-const studies = legacy.studies as { slug: string; title: string; topic: string; updatedAt: string | null }[];
-const slugs = studies.map((study) => study.slug);
-function title(slug: string) { return slug.split("-").map((word) => word[0]?.toUpperCase() + word.slice(1)).join(" "); }
 export const dynamicParams = false;
-export function generateStaticParams(): Params[] { return slugs.map((slug) => ({ slug })); }
-export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> { const { slug } = await params; const study = studies.find((item) => item.slug === slug); const label = study?.title || title(slug); return { title: label, description: `Guided Scripture study for ${label}.`, alternates: { canonical: `/study/${slug}` } }; }
-function isStudyHeading(paragraph: string) {
-  return paragraph.length < 90 && !/[.!?:;]$/.test(paragraph);
-}
+export function generateStaticParams(): Params[] { return getStudies().map(({ slug }) => ({ slug })); }
 
-function cleanTypography(value: string) {
-  return value.replace(/[—–]/g, "-");
-}
-
-export default async function LegacyStudy({ params }: { params: Promise<Params> }) {
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
-  const study = studies.find((item) => item.slug === slug);
-  const label = study?.title || title(slug);
-  let paragraphs: string[] = [];
-  try {
-    paragraphs = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public", "generated", "legacy", "studies", `${slug}.json`), "utf8")).paragraphs || [];
-  } catch {}
+  const study = getStudy(slug);
+  if (!study) return {};
+  const { title, description } = study;
+  const url = `/study/${slug}`;
+  return { title, description, alternates: { canonical: url }, openGraph: { type: "article", title, description, url, locale: study.language === "Arabic" ? "ar" : "en_US" } };
+}
+
+function Prose({ text, version }: { text: string; version: string }) {
+  return splitReferences(text).map((part, index) => part.reference
+    ? <Link key={index} href={referenceHref(part.reference, part.version ?? version)}>{part.text}</Link>
+    : <Fragment key={index}>{part.text}</Fragment>);
+}
+
+export default async function StudyArticle({ params }: { params: Promise<Params> }) {
+  const { slug } = await params;
+  const study = getStudy(slug);
+  if (!study) notFound();
+  const arabic = study.language === "Arabic";
+  const version = arabic ? "avd" : "bsb";
+  const book = study.bookId ? getBooks(study.language).find((item) => item.b === study.bookId) : null;
+  const passage = book && study.chapter ? { label: `${book.n} ${study.chapter}`, href: `/${version}/${book.slug}/${study.chapter}` } : null;
+  const collection = arabic
+    ? { label: "كل الدراسات العربية", href: `/study/book/${ARABIC_STUDIES}` }
+    : book
+      ? { label: `All ${book.n} studies`, href: `/study/book/${book.slug}` }
+      : { label: "All general questions", href: `/study/book/${GENERAL_QUESTIONS}` };
+  const related = getRelatedStudies(study);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: study.title,
+    description: study.description,
+    url: `https://bible.bishoy.io/study/${slug}`,
+    inLanguage: arabic ? "ar" : "en",
+    ...(study.updatedAt ? { dateModified: study.updatedAt } : {}),
+  };
 
   return (
     <ReaderPage
-      title={label}
-      description="A published study from the original library. Read its references in context before drawing conclusions."
+      title={study.title}
+      language={study.language}
       compactTitle
       actions={
-        <Link className="reader-button reader-button-secondary" href="/study">
-          <ArrowLeft aria-hidden="true" />
-          All study tools
-        </Link>
+        <>
+          {passage ? (
+            <Link className="reader-button reader-button-primary" href={passage.href}>
+              <BookOpenText aria-hidden="true" />
+              {arabic ? `اقرأ ${passage.label}` : `Read ${passage.label}`}
+            </Link>
+          ) : null}
+          <Link className="reader-button reader-button-secondary" href={collection.href}>{collection.label}</Link>
+        </>
       }
     >
-      {paragraphs.length ? (
-        <article className="reader-prose">
-          {paragraphs.map((paragraph, index) =>
-            isStudyHeading(paragraph) ? (
-              <h2 key={`${index}-${paragraph}`}>{cleanTypography(paragraph)}</h2>
-            ) : (
-              <p key={`${index}-${paragraph}`}>{cleanTypography(paragraph)}</p>
-            )
-          )}
-        </article>
-      ) : (
-        <div className="reader-empty-state">
-          <BookOpenText aria-hidden="true" />
-          <h2>This study is not available</h2>
-          <p>Open guided study and begin with a passage.</p>
-          <Link className="reader-button reader-button-primary" href="/study">Open guided study</Link>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <article className="reader-prose">
+        {study.paragraphs.map((paragraph, index) => {
+          if (isStudyHeading(paragraph)) return <h2 key={index}>{paragraph}</h2>;
+          const answer = /[?؟]$/.test(paragraph) ? findStudyByQuestion(paragraph) : null;
+          return (
+            <p key={index}>
+              {answer && answer.slug !== slug ? <Link href={`/study/${answer.slug}`}>{paragraph}</Link> : <Prose text={paragraph} version={version} />}
+            </p>
+          );
+        })}
+      </article>
+      <section className="reader-page-section" aria-labelledby="related-studies-title">
+        <div className="reader-page-section-heading">
+          <h2 id="related-studies-title">{arabic ? "تابع القراءة" : "Read next"}</h2>
         </div>
-      )}
+        <ul className="reader-study-list">
+          {related.map((item) => (
+            <li key={item.slug}>
+              <Link href={`/study/${item.slug}`}><span>{item.title}</span><ArrowRight aria-hidden="true" /></Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </ReaderPage>
   );
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import legacy from "@/public/generated/legacy/manifest.json";
+import { StudyGroupGrid } from "@/components/study-group-grid";
 import { ReaderPage } from "@/components/reader-page";
 
 const topicCounts = (legacy.studies as { topicSlug: string }[]).reduce<Record<string, number>>((counts, study) => {
@@ -31,6 +32,12 @@ export default function TopicsPage() {
           </li>
         ))}
       </ul>
+      <section className="reader-page-section" aria-labelledby="topic-books-title">
+        <div className="reader-page-section-heading">
+          <h2 id="topic-books-title">Studies by book</h2>
+        </div>
+        <StudyGroupGrid />
+      </section>
     </ReaderPage>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { direction, readerText } from "@/lib/readerText";
 import { ArrowRight, Clock3, History } from "lucide-react";
 
 import {
@@ -133,17 +134,18 @@ export function RecentReadingTracker({
   return null;
 }
 
-export function RecentReadingMenu() {
+export function RecentReadingMenu({ language }: { language?: string }) {
+  const t = readerText(language);
   const locations = useRecentLocations();
 
   return (
-    <DropdownMenu>
+    <DropdownMenu dir={direction(language)}>
       <DropdownMenuTrigger asChild>
         <button
           className="reader-recent-trigger"
           type="button"
-          aria-label="Open recent chapters"
-          title="Recent chapters"
+          aria-label={t.openRecent}
+          title={t.recentChapters}
         >
           <History aria-hidden="true" />
         </button>
@@ -154,7 +156,7 @@ export function RecentReadingMenu() {
         className="reader-recent-menu"
       >
         <DropdownMenuLabel className="reader-recent-menu-label">
-          Recent chapters
+          {t.recentChapters}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {locations.length ? (
@@ -175,15 +177,15 @@ export function RecentReadingMenu() {
           ))
         ) : (
           <DropdownMenuItem disabled className="reader-recent-menu-empty">
-            Chapters you read will appear here.
+            {t.recentEmpty}
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className="reader-recent-menu-item">
-          <Link href="/bsb">
+          <Link href={language === "Arabic" ? "/avd" : "/bsb"}>
             <span>
-              <strong>Browse all books</strong>
-              <small>Berean Standard Bible</small>
+              <strong>{t.browseBooks}</strong>
+              <small>{language === "Arabic" ? "ترجمة فاندايك" : "Berean Standard Bible"}</small>
             </span>
             <ArrowRight aria-hidden="true" />
           </Link>

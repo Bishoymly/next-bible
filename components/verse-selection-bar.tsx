@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { readerText } from "@/lib/readerText";
 import { Check, Copy, MoreHorizontal, Share2, X } from "lucide-react";
 
 type ShareStatus = "idle" | "copied" | "shared" | "error";
@@ -31,6 +32,7 @@ async function copyToClipboard(value: string) {
 }
 
 export function VerseSelectionBar({
+  language,
   reference,
   version,
   verse,
@@ -38,6 +40,7 @@ export function VerseSelectionBar({
   onDetails,
   onClose,
 }: {
+  language?: string;
   reference: string;
   version: string;
   verse: string;
@@ -45,6 +48,7 @@ export function VerseSelectionBar({
   onDetails: () => void;
   onClose: () => void;
 }) {
+  const t = readerText(language);
   const [status, setStatus] = useState<ShareStatus>("idle");
 
   useEffect(() => {
@@ -86,33 +90,33 @@ export function VerseSelectionBar({
 
   const announcement =
     status === "copied"
-      ? "Verse link copied"
+      ? t.linkCopied
       : status === "shared"
-        ? "Verse shared"
+        ? t.verseShared
         : status === "error"
-          ? "Sharing is unavailable. Try copying the link again."
+          ? t.shareError
           : "";
 
   return (
-    <aside className="reader-verse-toolbar" role="toolbar" aria-label={`${reference} actions`}>
+    <aside className="reader-verse-toolbar" role="toolbar" aria-label={reference}>
       <div className="reader-verse-toolbar-reference">
         <strong>{reference}</strong>
         <span>{version.toUpperCase()}</span>
       </div>
       <div className="reader-verse-toolbar-actions">
-        <button type="button" className="reader-verse-toolbar-action" onClick={shareVerse} aria-label={`Share ${reference}`} title="Share verse">
+        <button type="button" className="reader-verse-toolbar-action" onClick={shareVerse} aria-label={`${t.share} ${reference}`} title={t.shareVerse}>
           <Share2 aria-hidden="true" />
-          <span>Share</span>
+          <span>{t.share}</span>
         </button>
-        <button type="button" className="reader-verse-toolbar-action" onClick={copyLink} aria-label={`Copy link to ${reference}`} title="Copy verse link">
+        <button type="button" className="reader-verse-toolbar-action" onClick={copyLink} aria-label={`${t.copyLink} ${reference}`} title={t.copyLink}>
           {status === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-          <span>{status === "copied" ? "Copied" : "Copy link"}</span>
+          <span>{status === "copied" ? t.copied : t.copyLink}</span>
         </button>
-        <button type="button" className="reader-verse-toolbar-action" onClick={onDetails} aria-label={`Open details for ${reference}`} title="Verse details">
+        <button type="button" className="reader-verse-toolbar-action" onClick={onDetails} aria-label={`${t.details} ${reference}`} title={t.details}>
           <MoreHorizontal aria-hidden="true" />
-          <span>Details</span>
+          <span>{t.details}</span>
         </button>
-        <button type="button" className="reader-verse-toolbar-close" onClick={onClose} aria-label={`Clear ${reference} selection`} title="Close verse actions">
+        <button type="button" className="reader-verse-toolbar-close" onClick={onClose} aria-label={t.closeActions} title={t.closeActions}>
           <X aria-hidden="true" />
         </button>
       </div>

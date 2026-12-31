@@ -30,3 +30,16 @@ for (const version of catalog.versions) {
   if (entries !== expectedVerseCounts[version.id]) throw new Error(`${version.id} has ${entries} verses; expected ${expectedVerseCounts[version.id]}`);
   console.log(`${version.id}: 66 books, 1189 chapters, ${entries} search entries`);
 }
+
+// Words that follow a nested divine-name marker, or a later paragraph of the same verse, have been lost before.
+const spotChecks = [
+  ["kjv", "psalms", 1, 2, "But his delight is in the law of the LORD; and in his law doth he meditate day and night."],
+  ["kjv", "genesis", 4, 13, "And Cain said unto the LORD, My punishment is greater than I can bear."],
+  ["bsb", "genesis", 2, 14, "The name of the third river is the Tigris; it runs along the east side of Assyria. And the fourth river is the Euphrates."],
+];
+for (const [version, slug, chapter, verse, expected] of spotChecks) {
+  const file = JSON.parse(fs.readFileSync(path.join(base, version, `${slug}.json`), "utf8"));
+  const actual = file.chapters[chapter].find((item) => item.verse === verse)?.text;
+  if (actual !== expected) throw new Error(`${version} ${slug} ${chapter}:${verse} reads "${actual}"; expected "${expected}"`);
+}
+console.log(`${spotChecks.length} spot checks passed`);

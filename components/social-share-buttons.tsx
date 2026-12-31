@@ -5,9 +5,10 @@ import { TooltipProvider } from "./ui/tooltip";
 import { Button } from "./ui/button";
 import { Check, Facebook, Link2, Linkedin } from "lucide-react";
 import { TwitterLogoIcon } from "@radix-ui/react-icons";
-import { uiText } from "@/lib/uiText";
+import { readerText } from "@/lib/readerText";
 
 export default function SocialShareButtons({ language, version, book, chapter, verse, verseText }: { language: string; version: string; book: string; chapter: string; verse: string; verseText: string }) {
+  const t = readerText(language);
   const [linkCopied, setLinkCopied] = useState(false);
 
   const shareText = `${book} ${chapter}:${verse} (${version.toUpperCase()}) ${verseText}`;
@@ -32,26 +33,26 @@ export default function SocialShareButtons({ language, version, book, chapter, v
   return (
     <TooltipProvider>
       <div className="flex mt-4 gap-2">
-        <Button type="button" variant="outline" size="icon" aria-label={`Share ${book} ${chapter}:${verse} on Facebook`} title="Share on Facebook" onClick={() => openShareWindow(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getShareUrl())}`)}>
+        <Button type="button" variant="outline" size="icon" aria-label={t.shareOn("Facebook")} title={t.shareOn("Facebook")} onClick={() => openShareWindow(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getShareUrl())}`)}>
           <Facebook className="h-4 w-4" aria-hidden="true" />
         </Button>
-        <Button type="button" variant="outline" size="icon" aria-label={`Share ${book} ${chapter}:${verse} on X`} title="Share on X" onClick={() => openShareWindow(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(getShareUrl())}`)}>
+        <Button type="button" variant="outline" size="icon" aria-label={t.shareOn("X")} title={t.shareOn("X")} onClick={() => openShareWindow(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(getShareUrl())}`)}>
           <TwitterLogoIcon className="h-4 w-4" aria-hidden="true" />
         </Button>
         <Button
           type="button"
           variant="outline"
           size="icon"
-          aria-label={`Share ${book} ${chapter}:${verse} on LinkedIn`}
-          title="Share on LinkedIn"
+          aria-label={t.shareOn("LinkedIn")}
+          title={t.shareOn("LinkedIn")}
           onClick={() => openShareWindow(`https://www.linkedin.com/shareArticle?mini=true&url=${encodeURIComponent(getShareUrl())}&title=${encodeURIComponent(shareText)}`)}
         >
           <Linkedin className="h-4 w-4" aria-hidden="true" />
         </Button>
-        <Button type="button" variant="outline" size="icon" onClick={handleCopyLink} aria-label={linkCopied ? uiText[language].linkCopied : `Copy link to ${book} ${chapter}:${verse}`} title="Copy verse link">
+        <Button type="button" variant="outline" size="icon" onClick={handleCopyLink} aria-label={linkCopied ? t.linkCopied : t.copyLink} title={t.copyLink}>
           {linkCopied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Link2 className="h-4 w-4" aria-hidden="true" />}
         </Button>
-        <span className="sr-only" aria-live="polite">{linkCopied ? uiText[language].linkCopied : ""}</span>
+        <span className="sr-only" aria-live="polite">{linkCopied ? t.linkCopied : ""}</span>
       </div>
     </TooltipProvider>
   );
