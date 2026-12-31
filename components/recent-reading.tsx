@@ -64,7 +64,7 @@ function keepLatestChapterPerBook(locations: RecentLocation[]) {
   return unique;
 }
 
-function readRecentLocations(): RecentLocation[] {
+export function readRecentLocations(): RecentLocation[] {
   try {
     const stored = window.localStorage.getItem(RECENT_READING_KEY);
     const parsed: unknown = stored ? JSON.parse(stored) : [];

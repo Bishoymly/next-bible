@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
 import ChaptersList from "@/components/chapters-list";
 import { ReaderPageFooter } from "@/components/reader-page";
+import { readRecentLocations } from "@/components/recent-reading";
 import { UtilityHeader } from "@/components/utility-header";
 import versionsDropDown from "@/components/versions-drop-down";
 import { direction, languageCode, readerText, versionDescription, versionName } from "@/lib/readerText";
@@ -119,9 +120,17 @@ export function BibleBooksList({
   aside: boolean;
 }) {
   const [openBook, setOpenBook] = useState<string | null>(book);
+  const [testament, setTestament] = useState<"old" | "new">("old");
   const versionInfo = versions.find((entry) => entry.id === version);
   const text = uiText[language];
   const t = readerText(language);
+
+  // Phones show one testament at a time, so open the one this reader was last in.
+  useEffect(() => {
+    if (aside) return;
+    const last = readRecentLocations()[0]?.book;
+    if (booksCategorized.newTestament.some((group) => group.books.some((item) => item.slug === last))) setTestament("new");
+  }, [aside, booksCategorized]);
 
   if (aside) {
     return (
@@ -164,17 +173,19 @@ export function BibleBooksList({
           <div>
             <p>{versionName(versionInfo, language)}</p>
             <h1>{t.chooseBook}</h1>
-            <span>{summarizeDescription(versionDescription(versionInfo, language), t.chooseBookHint)}</span>
           </div>
           <div className="reader-library-edition">
             <span>{t.currentTranslation}</span>
             {versionsDropDown(versions, version, null, null, null, false)}
-            <strong>{versionName(versionInfo, language)}</strong>
-            {versionInfo?.year ? <small>{t.published(versionInfo.year)}</small> : null}
           </div>
         </header>
 
-        <div className="reader-testament-grid">
+        <div className="reader-testament-tabs" role="group" aria-label={t.chooseTestament}>
+          <button type="button" aria-pressed={testament === "old"} onClick={() => setTestament("old")}>{text.oldTestament}</button>
+          <button type="button" aria-pressed={testament === "new"} onClick={() => setTestament("new")}>{text.newTestament}</button>
+        </div>
+
+        <div className="reader-testament-grid" data-testament={testament}>
           <TestamentColumn
             title={text.oldTestament}
             groups={booksCategorized.oldTestament}
@@ -198,6 +209,12 @@ export function BibleBooksList({
             setOpenBook={setOpenBook}
           />
         </div>
+
+        <section className="reader-library-about" aria-labelledby="about-translation-title">
+          <h2 id="about-translation-title">{t.aboutTranslation}</h2>
+          <p>{summarizeDescription(versionDescription(versionInfo, language), t.chooseBookHint)}</p>
+          {versionInfo?.year ? <small>{t.published(versionInfo.year)}</small> : null}
+        </section>
       </main>
       <ReaderPageFooter language={language} />
     </div>
