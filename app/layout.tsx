@@ -10,8 +10,8 @@ const sans = Inter({
   variable: "--font-sans",
 });
 
-// Runs before the first paint, so a returning reader's homepage does not shift when their history loads.
-const readerStateScript = `try{if(JSON.parse(localStorage.getItem("bible-reader.recent-locations.v1")||"[]").length)document.documentElement.setAttribute("data-returning","")}catch(e){}`;
+// Runs before the first paint, so the page does not shift when reading history and text settings load.
+const readerStateScript = `try{if(JSON.parse(localStorage.getItem("bible-reader.recent-locations.v1")||"[]").length)document.documentElement.setAttribute("data-returning","")}catch(e){}try{var s=JSON.parse(localStorage.getItem("bible-reader.text.v1")||"{}"),h=document.documentElement;if(s.scale>0)h.style.setProperty("--reader-scale",s.scale);if(s.verseLines===true)h.setAttribute("data-verse-lines","")}catch(e){}`;
 
 export const metadata: Metadata = {
   title: {
