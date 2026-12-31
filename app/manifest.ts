@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Your Bible companion",
     start_url: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#000000",
+    background_color: "#fdfaf5",
+    theme_color: "#7a4322",
     icons: [
       {
         src: "icons/manifest-icon-192.maskable.png",
