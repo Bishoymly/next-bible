@@ -2970,3 +2970,40 @@ h6 {
 .reader-chapter-studies a { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--reader-line); color: var(--reader-text); font-size: 14.5px; line-height: 1.5; text-decoration: none; }
 .reader-chapter-studies a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .reader-chapter-studies svg { width: 16px; height: 16px; flex: 0 0 auto; color: var(--reader-muted); }
+
+/* Book list: books first, with one testament at a time on phones */
+.reader-testament-tabs { display: none; }
+.reader-library-about { max-width: 640px; margin-top: 84px; padding-top: 30px; border-top: 1px solid var(--reader-line); }
+.reader-library-about h2 { margin: 0 0 10px; font-size: 18px; font-weight: 650; }
+.reader-library-about p { margin: 0; color: var(--reader-muted); font-size: 15px; line-height: 1.65; }
+.reader-library-about small { display: block; margin-top: 10px; color: var(--reader-muted); font-size: 12px; }
+
+@media (max-width: 760px) {
+  .reader-library-main { padding-top: 24px; }
+  .reader-library-intro { display: flex; padding-bottom: 18px; align-items: center; justify-content: space-between; gap: 16px; }
+  .reader-library-intro > div:first-child > p { margin-bottom: 3px; }
+  .reader-library-intro h1 { max-width: none; font-size: 27px; line-height: 1.15; letter-spacing: -0.03em; }
+  .reader-library-edition,
+  [dir="rtl"] .reader-library-edition { padding: 0; border: 0; }
+  .reader-library-edition > span { display: none; }
+
+  .reader-testament-tabs { display: grid; margin-bottom: 22px; padding: 4px; border-radius: 11px; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--reader-soft); }
+  .reader-testament-tabs button { min-height: 42px; border: 0; border-radius: 8px; background: transparent; color: var(--reader-muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .reader-testament-tabs button[aria-pressed="true"] { background: var(--reader-surface); color: var(--reader-text); box-shadow: 0 1px 3px rgb(0 0 0 / 12%); }
+  .reader-testament-tabs button:focus-visible { outline: 2px solid var(--reader-text); outline-offset: 1px; }
+
+  .reader-testament-grid[data-testament="old"] > :last-child,
+  .reader-testament-grid[data-testament="new"] > :first-child,
+  .reader-testament > h2 { display: none; }
+  .reader-testament .reader-book-groups { gap: 20px; }
+  .reader-testament .reader-book-group > h3 { margin-bottom: 8px; font-size: 11px; }
+  /* Dense flow puts an open book's chapters below its row and keeps the other books in place. */
+  .reader-testament .reader-book-group > div { display: grid; border: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: dense; gap: 7px; }
+  .reader-testament .reader-book-entry { display: contents; }
+  .reader-testament .reader-book-entry > button { min-height: 46px; padding: 5px 6px; border: 1px solid var(--reader-line); border-radius: 9px; justify-content: center; background: var(--reader-surface); font-size: 13px; line-height: 1.25; text-align: center; }
+  .reader-testament .reader-book-entry > button[aria-expanded="true"] { border-color: var(--reader-text); background: var(--reader-text); color: var(--reader-surface); }
+  .reader-testament .reader-book-entry > button svg { display: none; }
+  .reader-testament .reader-chapter-picker { padding: 5px 0 12px; grid-column: 1 / -1; }
+  .reader-testament .reader-chapter-picker a { min-height: 44px; font-size: 14px; }
+  .reader-library-about { margin-top: 48px; }
+}
