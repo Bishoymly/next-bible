@@ -26,7 +26,7 @@ function cleanTypography(value: string) {
 }
 
 export function isStudyHeading(paragraph: string) {
-  return paragraph.length < 90 && !/[.!?:;؟]$/.test(paragraph) && !/\d+:\d+/.test(paragraph);
+  return paragraph.length < 90 && !/(?:[.!?:;؟]|\s[-–])$/.test(paragraph) && !/[\d٠-٩]:[\d٠-٩]/.test(paragraph);
 }
 
 const letters = (value: string) => value.toLowerCase().replace(/[’']/g, "");
